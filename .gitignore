@@ -1,0 +1,11 @@
+# versioni di lavoro
+index-prima-*.html
+# mai disegni, foto o video dei riferimenti nel repository
+*.jpg
+*.jpeg
+*.png
+*.pdf
+*.mp4
+*.webm
+*.zip
+__pycache__/
