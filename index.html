@@ -20,7 +20,7 @@ button.on{background:#1d1e20;color:#fff}
 .row{display:flex;gap:6px;flex-wrap:wrap}
 .chx{float:right;width:28px;height:28px;padding:0;margin:0 0 4px 8px;border:0;border-radius:50%;background:#e4e4e2;text-align:center;font-weight:600}.chx:hover{background:#b3271e;color:#fff}
 #mk{position:fixed;width:14px;height:14px;margin:-9px 0 0 -9px;border:2px solid #e01b1b;border-radius:50%;pointer-events:none;display:none;z-index:9}
-@media (max-width:600px){#pnl{top:auto;bottom:8px;left:6px;right:6px;flex-direction:row;flex-wrap:wrap;max-height:34vh}.g{flex:0 0 100%}button{font-size:14px}}
+@media (max-width:600px){#pnl{top:auto;bottom:8px;left:6px;right:6px;flex-direction:row;flex-wrap:wrap;max-height:40vh}.g{flex:0 0 100%}button{font-size:14px}}
 .incab header{background:#fffffff0;border-radius:12px;padding:6px 12px;left:160px;top:8px;max-width:calc(100vw - 200px)}.incab .g{color:#fff;text-shadow:0 0 3px #000}
 @media (max-width:600px){.incab header{left:6px;max-width:calc(100vw - 36px)}}
 </style>
@@ -48,6 +48,7 @@ button.on{background:#1d1e20;color:#fff}
 <button id="nob" title="Clic su un punto: immagine con il segno rosso e una nota da copiare">📷 Nota</button>
 <button id="trk" class="on">Binario</button>
 <button id="inb" title="Nasconde l'involucro della caldaia e mostra forno, tubi e scappamento">Interno caldaia</button>
+<button id="crb" class="on" title="Mostra o nasconde il carbone: tender pieno o vuoto">Carbone</button>
 </div>
 <div id="mk"></div>
 <div class="box" id="tip"><button class="chx" data-x="tip">✕</button><pre id="tipt"></pre><div class="row"><button id="tipc">Copia testo</button></div></div>
@@ -1454,8 +1455,8 @@ function ombre(W,H){if(!EXD){gl.useProgram(pr);gl.uniform1i(U('tS'),0);gl.unifor
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.useProgram(pr);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,BS.d);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,BB.c);gl.uniform1i(U('tS'),0);gl.uniform1i(U('tO'),1);gl.uniform2f(U('ris'),W,H);gl.uniform1f(U('kO'),orto?0:1);gl.uniform1f(U('kS'),1);gl.uniformMatrix4fv(U('LM'),false,LUM)}
 const U=n=>gl.getUniformLocation(pr,n),loc=['p','n','c','s'].map(n=>gl.getAttribLocation(pr,n));
 function buf(m){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(m.v),gl.STATIC_DRAW);const g=[];for(let i=0;i<m.c.length;i++){const u=g[g.length-1];if(u&&u.c===m.c[i])u.n++;else g.push({c:m.c[i],i,n:1})}return{b,n:m.v.length/10,m,g}}
-const uM=U('M'),IDE=sposta(0,0);let BUFS=[],dentro=false;function senza(re){const v=[],t=[],c=[];LOCO.t.forEach((g,i)=>{if(re.test(TN[g]))return;for(let k=i*30;k<i*30+30;k++)v.push(LOCO.v[k]);t.push(g);c.push(LOCO.c[i])});return{v,t,c}}
-function carica(){BUFS=[buf(dentro?senza(INVOLUCRO):LOCO)];if(trk)BUFS.push(buf(TRK));BUFS.push(Object.assign(buf(VETRI),{vetro:true}))}
+const uM=U('M'),IDE=sposta(0,0);let BUFS=[],dentro=false,carbone=true;const CARB=/^carbone nel tender/,NIENTE=/(?!)/,nasc=()=>{const a=dentro?INVOLUCRO:NIENTE;return{test:s=>a.test(s)||!carbone&&CARB.test(s)}};function senza(re){const v=[],t=[],c=[];LOCO.t.forEach((g,i)=>{if(re.test(TN[g]))return;for(let k=i*30;k<i*30+30;k++)v.push(LOCO.v[k]);t.push(g);c.push(LOCO.c[i])});return{v,t,c}}
+function carica(){BUFS=[buf(dentro||!carbone?senza(nasc()):LOCO)];if(trk)BUFS.push(buf(TRK));BUFS.push(Object.assign(buf(VETRI),{vetro:true}))}
 // ============ CAMERA ============
 // yaw 0 = lato sinistro, pi = lato destro, -pi/2 = davanti; zoom = distanza in mm; T = punto guardato
 let yaw=.55,pit=.22,zoom=28000,T=[3300,1700,0],orto=false,dirty=true,trk=true,CAM=null;
@@ -1483,7 +1484,7 @@ document.getElementById('mve').oninput=e=>{VEL.kmh=+e.target.value;document.getE
 // ============ VOLUMI: la camera non entra nei pezzi ============
 // griglia a celle di 50 mm ricavata dai triangoli mostrati; fuori: solo celle raggiungibili dall'esterno, con la cabina chiusa
 const GC=50,CABX=5900;let GR=null,CAB=null,FOV=.6,voglio=28000,ultimo=28000;
-function griglia(){if(GR&&GR.dentro===dentro)return GR;const M=BUFS[0].m,o=[1e9,1e9,1e9],h=[-1e9,-1e9,-1e9];for(let i=0;i<M.v.length;i+=10)for(let k=0;k<3;k++){const q=M.v[i+k];if(q<o[k])o[k]=q;if(q>h[k])h[k]=q}
+function griglia(){if(GR&&GR.dentro===dentro&&GR.carbone===carbone)return GR;const M=BUFS[0].m,o=[1e9,1e9,1e9],h=[-1e9,-1e9,-1e9];for(let i=0;i<M.v.length;i+=10)for(let k=0;k<3;k++){const q=M.v[i+k];if(q<o[k])o[k]=q;if(q>h[k])h[k]=q}
  for(let k=0;k<3;k++)o[k]-=400;const nx=Math.ceil((h[0]+400-o[0])/GC),ny=Math.ceil((h[1]+400-o[1])/GC),nz=Math.ceil((h[2]+400-o[2])/GC),n=[nx,ny,nz],G=new Uint8Array(nx*ny*nz),id=(x,y,z)=>(((x-o[0])/GC|0)*ny+((y-o[1])/GC|0))*nz+((z-o[2])/GC|0);
  for(const v of[M.v,VETRI.v])for(let i=0;i<v.length;i+=30){const ax=v[i],ay=v[i+1],az=v[i+2],bx=v[i+10]-ax,by=v[i+11]-ay,bz=v[i+12]-az,cx=v[i+20]-ax,cy=v[i+21]-ay,cz=v[i+22]-az,s=Math.ceil(Math.max(1,Math.abs(bx),Math.abs(by),Math.abs(bz),Math.abs(cx),Math.abs(cy),Math.abs(cz),Math.abs(bx-cx),Math.abs(by-cy),Math.abs(bz-cz))/(GC*.7));
   for(let r=0;r<=s;r++)for(let q=0;q<=s-r;q++){const a=r/s,b=q/s;G[id(ax+bx*a+cx*b,ay+by*a+cy*b,az+bz*a+cz*b)]=1}}
@@ -1492,7 +1493,7 @@ function griglia(){if(GR&&GR.dentro===dentro)return GR;const M=BUFS[0].m,o=[1e9,
  const C=largo(G,1),F=G.slice();for(let x=XCAB;x<CABX;x+=GC)for(let y=1600;y<3800;y+=GC)for(let z=-1275;z<=1275;z+=GC)F[id(x,y,z)]=1;
  const E=largo(F,3),pila=[0],Q=[[ny*nz,0],[-ny*nz,0],[nz,1],[-nz,1],[1,2],[-1,2]];E[0]=2;while(pila.length){const j=pila.pop(),z=j%nz,y=(j/nz|0)%ny,x=j/(ny*nz)|0,c=[x,y,z];for(const[d,k]of Q){const t=c[k]+(d>0?1:-1);if(t<0||t>=n[k])continue;if(!E[j+d]){E[j+d]=2;pila.push(j+d)}}}
  const dove=p=>{for(let k=0;k<3;k++)if(p[k]<=o[k]||p[k]>=o[k]+n[k]*GC-1)return-1;return id(p[0],p[1],p[2])};
- return GR={dentro,fuori:p=>{const j=dove(p);return j<0||E[j]===2},cabina:p=>{const j=dove(p);return p[0]>XCAB+60&&p[0]<CABX&&p[1]>1750&&Math.abs(p[2])<1180&&j>=0&&!C[j]}}}
+ return GR={carbone,dentro,fuori:p=>{const j=dove(p);return j<0||E[j]===2},cabina:p=>{const j=dove(p);return p[0]>XCAB+60&&p[0]<CABX&&p[1]>1750&&Math.abs(p[2])<1180&&j>=0&&!C[j]}}}
 const verso=()=>{const c=Math.cos(pit);return norm([-Math.sin(yaw)*c,-Math.sin(pit),-Math.cos(yaw)*c])},occhio=z=>sub(T,mul(verso(),z));
 // fuori: tiene la distanza voluta, o la prima libera piu lontana
 function libera(){if(orto||CAB)return;if(Math.abs(zoom-ultimo)>.5)voglio=zoom;const g=griglia();let z=voglio;while(z<60000&&!g.fuori(occhio(z)))z+=25;zoom=ultimo=z}
@@ -1519,6 +1520,7 @@ document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{esci(false);cons
 const ortB=document.getElementById('ort');ortB.onclick=()=>{esci(true);orto=!orto;ortB.classList.toggle('on',orto);dirty=true};
 const trkB=document.getElementById('trk');trkB.onclick=()=>{trk=!trk;trkB.classList.toggle('on',trk);carica();dirty=true};
 const inB=document.getElementById('inb');inB.onclick=()=>{dentro=!dentro;inB.classList.toggle('on',dentro);carica();libera();dirty=true};
+const crB=document.getElementById('crb');crB.onclick=()=>{carbone=!carbone;crB.classList.toggle('on',carbone);carica();libera();dirty=true};
 document.querySelectorAll('.chx').forEach(b=>b.onclick=()=>{document.getElementById(b.dataset.x).style.display='none';document.getElementById('mk').style.display='none'});
 // ============ NOME E NOTA ============
 let modo=null;const pkB=document.getElementById('pkb'),noB=document.getElementById('nob');
